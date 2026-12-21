@@ -20,6 +20,7 @@ Initial public source release.
 - export to a portable Markdown folder with roadmap, tasks, journal, `pilot-report.md` and `manifest.json`;
 - a new app icon, also used as the in-app brand mark;
 - reproducible synthetic context benchmark;
+- an AI handoff passport (`PROJECT_PASSPORT.md` / `.ru.md`) and agent instructions (`AGENTS.md`, `CLAUDE.md`, Copilot instructions);
 - English and Russian documentation, CI and tag-based GitHub release workflow.
 
 ### Known limitations

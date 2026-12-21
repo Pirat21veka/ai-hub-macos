@@ -6,6 +6,8 @@
 
 **Статус:** экспериментальный локальный инструмент, версия 0.1.0. Лицензия [MIT](LICENSE). Поддержка сообщества — «как есть», без SLA.
 
+> **AI-ассистентам:** перед изменениями проекта прочитайте [AGENTS.md](AGENTS.md) / [AGENTS.ru.md](AGENTS.ru.md) и [паспорт проекта](PROJECT_PASSPORT.ru.md) ([English](PROJECT_PASSPORT.md)).
+
 <img src="Resources/AppIcon.png" width="128" alt="Иконка AI Hub">
 
 ![Чат AI Hub](snapshots/chat-messages.png)
@@ -244,6 +246,7 @@ Resources/
 scripts/
   build-app.sh
   generate_icon.py
+AGENTS.md, CLAUDE.md, PROJECT_PASSPORT.md / .ru.md
 LICENSE, SECURITY.md, PRIVACY.md, CONTRIBUTING.md, CHANGELOG.md
 dist/                     создаётся сборкой и не коммитится
 ```

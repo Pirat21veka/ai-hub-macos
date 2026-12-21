@@ -6,6 +6,8 @@ A native SwiftUI app for macOS that connects several AI providers, keeps API key
 
 **Status:** an experimental local tool, version 0.1.0. Licensed under [MIT](LICENSE). Community support only, provided “as is”, with no SLA. The app interface is currently in Russian; the documentation is available in English and Russian.
 
+> **For AI assistants:** read [AGENTS.md](AGENTS.md) and the [project passport](PROJECT_PASSPORT.md) ([Русский](PROJECT_PASSPORT.ru.md)) before changing the project.
+
 <img src="Resources/AppIcon.png" width="128" alt="AI Hub icon">
 
 ![AI Hub chat](snapshots/chat-messages.png)
@@ -244,6 +246,7 @@ docs/                     benchmark and technical notes
 scripts/
   build-app.sh
   generate_icon.py
+AGENTS.md, CLAUDE.md, PROJECT_PASSPORT.md / .ru.md
 LICENSE, SECURITY.md, PRIVACY.md, CONTRIBUTING.md, CHANGELOG.md
 dist/                     produced by the build, not committed
 ```
