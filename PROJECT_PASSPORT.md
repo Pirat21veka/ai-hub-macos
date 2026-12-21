@@ -35,6 +35,8 @@ The root project also has a **project passport** — fundamental rules, design s
 
 The workflow: create a project → fill the passport and sections/documents → add a task (code, title, goal, acceptance criteria, section, priority) → move it to Queue → Run. Running creates a chat linked to the task and inserts a system message with the branch context. On success the task moves to Review; on error it moves to Blocked; cancelling returns it to Queue. The Journal records model, route, estimated tokens, share of the full project, response preview and errors. Export writes a Markdown folder.
 
+The **Схема** tab renders the section/document hierarchy on a SwiftUI Canvas as a BPMN-inspired left-to-right map. Solid edges are hierarchy, dashed edges are document associations. Selecting a section highlights its root path and the documents included in its context; unrelated branches fade out. It toggles document leaves, resets to the project root and can jump to the selected passport. The map is built from `ProjectDocument` records in `state.json`, not from files on disk, and is not an executable BPMN 2.0 diagram.
+
 ### Context route (the core idea)
 
 `ProjectContextBuilder.build(project:targetSectionID:)` includes:
@@ -76,6 +78,7 @@ Key paths:
 | `Sources/AIHubCore/TokenUsageModels.swift` | Normalized `TokenUsage`, `TokenUsageRecord`, totals and groupings by API/project/model |
 | `Sources/AIHub/AppModel.swift` | Chat/task state, streaming, run journal, persistence; accepts an injectable `ChatStreamFactory` for tests |
 | `Sources/AIHub/UsageDashboardView.swift` | “Расход токенов” sheet and period/grouping filters |
+| `Sources/AIHub/ProjectStructureView.swift` | Layout and SwiftUI Canvas for the BPMN-inspired document structure map |
 | `Tests/AIHubCoreTests/` | Parser, request, storage, context, validation and export tests |
 | `Tests/AIHubSnapshotTests/` | `@MainActor` AppModel tests and offscreen SwiftUI snapshot tests |
 | `scripts/build-app.sh` | Universal release build, ad-hoc signing, ZIP publication; `--no-archive` skips the ZIP |
@@ -138,6 +141,7 @@ What is covered by tests:
 - end-to-end `runTask` with an injected stream ensures the system context is present, the task goes to `review`, the journal is completed and the chat is linked;
 - usage parsing for OpenAI-compatible, Anthropic, Gemini and GigaChat payloads; request `stream_options` fallback; aggregation by API/project/model; persistence and AppModel recording of actual usage;
 - snapshot rendering for chats, providers, projects, board, journal and task sheets.
+- snapshot rendering for the document structure map in both full-project and selected-route states.
 
 What is **not** covered: real live provider requests with paid credentials, notarization, GitHub-hosted CI runs, end-user accessibility testing, live verification of provider usage payloads and monetary cost.
 
@@ -155,6 +159,7 @@ What is **not** covered: real live provider requests with paid credentials, nota
 - no team server, SSO, roles or central audit;
 - ad-hoc signing only; not notarized;
 - UI Russian only.
+- the document map is read-only, not BPMN 2.0 and cannot import real files;
 
 See `README.md` / `README.ru.md` for the user-facing list.
 

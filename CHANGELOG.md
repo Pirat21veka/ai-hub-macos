@@ -19,6 +19,7 @@ Initial public source release.
 - actual provider-reported token usage per API, model and project, including cached and reasoning token breakdowns;
 - a “Token usage” dashboard with API/project/model grouping and 7-day, 30-day or all-time filters;
 - normalized usage parsing for OpenAI-compatible, Anthropic, Gemini, GigaChat and Yandex streams;
+- a BPMN-inspired document structure map with path highlighting, document collapsing and “open passport” navigation;
 - structure validation and task-code generation;
 - export to a portable Markdown folder with roadmap, tasks, journal, `pilot-report.md` and `manifest.json`;
 - a new app icon, also used as the in-app brand mark;
@@ -30,7 +31,7 @@ Initial public source release.
 
 - a single local user; no team server, roles, SSO or central audit;
 - no automatic section routing or automatic passport updates;
-- approximate token estimates; no exact provider usage accounting;
+- context estimates are approximate; actual usage exists only when the provider returns it, and monetary cost is not calculated;
 - Markdown export only; no import yet;
 - macOS 14+ only; app interface is Russian-only;
 - ad-hoc signed builds, not notarized.

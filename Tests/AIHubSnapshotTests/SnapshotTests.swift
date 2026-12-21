@@ -432,6 +432,23 @@ final class SnapshotTests: XCTestCase {
             to: directory.appendingPathComponent("project-passport-root.png")
         )
         try saveSnapshot(
+            AnyView(ProjectView(projectID: projectID, initialTab: .structure).environment(projectModel)),
+            size: CGSize(width: 920, height: 760),
+            to: directory.appendingPathComponent("project-structure.png")
+        )
+        try saveSnapshot(
+            AnyView(
+                ProjectView(
+                    projectID: projectID,
+                    initialTab: .structure,
+                    initialSelectedSectionID: reportsID
+                )
+                .environment(projectModel)
+            ),
+            size: CGSize(width: 920, height: 760),
+            to: directory.appendingPathComponent("project-structure-selected.png")
+        )
+        try saveSnapshot(
             AnyView(
                 ProjectView(
                     projectID: projectID,

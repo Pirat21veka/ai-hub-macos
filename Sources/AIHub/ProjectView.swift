@@ -4,6 +4,7 @@ import AIHubCore
 
 enum ProjectTab: String, CaseIterable, Identifiable {
     case passport
+    case structure
     case tasks
     case journal
 
@@ -12,6 +13,7 @@ enum ProjectTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .passport: return "Паспорт"
+        case .structure: return "Схема"
         case .tasks: return "Задачи"
         case .journal: return "Журнал"
         }
@@ -20,6 +22,7 @@ enum ProjectTab: String, CaseIterable, Identifiable {
     var symbolName: String {
         switch self {
         case .passport: return "book.closed"
+        case .structure: return "point.topleft.down.to.point.bottomright.curvepath"
         case .tasks: return "rectangle.3.group"
         case .journal: return "list.bullet.rectangle"
         }
@@ -134,6 +137,12 @@ struct ProjectView: View {
                         projectID: projectID,
                         selectedSectionID: $selectedSectionID,
                         documentEditor: $documentEditor
+                    )
+                case .structure:
+                    ProjectStructureView(
+                        projectID: projectID,
+                        selectedSectionID: $selectedSectionID,
+                        onOpenPassport: { tab = .passport }
                     )
                 case .tasks:
                     ProjectBoardView(

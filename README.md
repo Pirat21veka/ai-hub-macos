@@ -24,6 +24,7 @@ A native SwiftUI app for macOS that connects several AI providers, keeps API key
 - Enter to send, Shift+Enter for a new line, cancel generation and retry a failed request;
 - Markdown rendering: paragraphs, emphasis, inline code and fenced code blocks with copy buttons;
 - projects with hierarchical project passports, section passports and canonical documents;
+- a BPMN-inspired document structure map: project → sections → subsections → documents, with route highlighting;
 - a task board with statuses, priorities, goals and acceptance criteria;
 - a task run dialog that shows the context route and token estimate, then sends the task to a model;
 - a run journal with the model, route, token estimate, share of the full project, result or error;
@@ -111,6 +112,16 @@ How it works:
 - working rules: do not invent facts, do not read sibling branches, and list what should be updated at the end.
 
 Sibling sections, their passports and documents are excluded. The full project text is never sent by default. Token counts are estimates (`≈`) for comparing routes — they are not billing.
+
+### Document structure map
+
+The **Схема** tab shows the project’s documentation as a BPMN-inspired map: the project pool on the left, section folders in columns, and documents as document-shaped leaves. Solid arrows mean hierarchy, dashed arrows mean “document belongs to this section”.
+
+Select a section to highlight its route to the root and the documents that would be included in that branch; unrelated branches fade out. The bottom bar shows the selected route, context token estimate and document count. **Весь проект** clears the selection, **Скрыть документы** collapses document leaves, and **Открыть паспорт** switches to the passport editor for the selected section.
+
+The map is built from the project’s documents (`ProjectDocument` title/body stored in `state.json`), not from arbitrary files on disk. It is a visualisation only — not an executable BPMN 2.0 diagram and not a file-import feature.
+
+![Document structure map](snapshots/project-structure-selected.png)
 
 ### Structure validation
 
@@ -280,6 +291,7 @@ dist/                     produced by the build, not committed
 - context estimates are approximate; actual usage is recorded only when the provider returns it, and monetary cost is not calculated;
 - Markdown export is one-way; import and file sync do not exist yet;
 - projects have no due dates, assignees, attachments or drag-and-drop on the board;
+- the BPMN-inspired document map is read-only and is not an executable BPMN 2.0 diagram; documents are app records, not imported files;
 - the app is ad-hoc signed and not notarized; distributing it requires Developer ID signing.
 
 ## Roadmap
