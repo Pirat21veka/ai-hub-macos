@@ -18,6 +18,7 @@ This repository is **AI Hub**, a local macOS SwiftUI app with a Git history, tes
 - Preserve backward compatibility of `state.json`. New persisted fields need a default and a legacy-load test.
 - A project task’s context must include only the project passport, the section map, path passports and documents on the chosen path. Never leak sibling sections or documents.
 - Token counts are heuristic estimates for route comparison — not billing, not exact tokenizer output, not measured money savings.
+- Actual usage comes only from a provider response. Store it in `TokenUsage` / `TokenUsageRecord`; never mix it with context estimates and never turn missing usage into zero. Normalization details and tests must change together (see `docs/token-accounting.md`).
 - Do not add automatic passport editing. Suggested updates require human approval.
 - The app interface is Russian-only; documentation is maintained in English and Russian. Update both languages when behaviour or setup changes.
 - Never commit `.private/`, `.build/`, `dist/`, `.swiftpm/` or local export folders. `.private/` contains internal commercial drafts and must stay out of public commits.
@@ -31,7 +32,7 @@ git status
 swift test
 ```
 
-At the last verified state: `swift test` → 64 executed, 1 skipped (snapshot), 0 failures. With `AIHUB_SNAPSHOT_DIR="$PWD/snapshots" swift test --filter SnapshotTests` the snapshot/layout tests run and render PNGs.
+At the last verified state: `swift test` → 75 executed, 1 skipped (snapshot), 0 failures. With `AIHUB_SNAPSHOT_DIR="$PWD/snapshots" swift test --filter SnapshotTests` the snapshot/layout tests run and render PNGs.
 
 For build/export changes:
 
@@ -53,7 +54,7 @@ The build script produces an ad-hoc-signed universal macOS bundle and `dist/AI H
 
 ## Current state and pending work
 
-See section 8 of the project passport. In short: the public repository is prepared locally with commit/tag `v0.1.0`; the next human action is choosing a GitHub owner/repository and pushing `main` + `v0.1.0`. Then replace `[REPO_URL]` in `docs/launch-post*.md`. A donation link is still missing. Possible engineering next steps (confirm with the human first): exact usage accounting, document import/sync, passport patch suggestions with diff approval, routing assistance, evaluation harness, team server.
+See section 8 of the project passport. In short: the public repository is prepared locally with commit/tag `v0.1.0`; the next human action is choosing a GitHub owner/repository and pushing `main` + `v0.1.0`. Then replace `[REPO_URL]` in `docs/launch-post*.md`. A donation link is still missing. Possible engineering next steps (confirm with the human first): price book/costs/budgets, document import/sync, passport patch suggestions with diff approval, routing assistance, evaluation harness, team server.
 
 ## Useful prompt for another agent
 

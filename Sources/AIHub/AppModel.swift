@@ -14,17 +14,29 @@ typealias ChatStreamFactory = (
     [ChatMessage]
 ) -> AsyncThrowingStream<ChatStreamEvent, Error>
 
+private struct StreamAccountingContext {
+    let providerID: UUID
+    let providerName: String
+    let modelID: String
+    let projectID: UUID?
+    let projectName: String?
+    let taskID: UUID?
+    let conversationID: UUID
+}
+
 @MainActor
 @Observable
 final class AppModel {
     var providers: [ProviderConfig] = []
     var conversations: [Conversation] = []
     var projects: [AIProject] = []
+    var usageRecords: [TokenUsageRecord] = []
     var selectedConversationID: UUID?
     var selectedProjectID: UUID?
     var workspaceMode: WorkspaceMode = .chats
     var isProviderManagerPresented = false
     var isNewProjectSheetPresented = false
+    var isUsageDashboardPresented = false
     var streamingConversationID: UUID?
     var alertMessage: String?
 
@@ -34,6 +46,8 @@ final class AppModel {
     @ObservationIgnored private var streamRunID: UUID?
     @ObservationIgnored private var activeProjectRunID: UUID?
     @ObservationIgnored private let streamFactory: ChatStreamFactory
+    @ObservationIgnored private var streamUsage: TokenUsage?
+    @ObservationIgnored private var streamAccountingContext: StreamAccountingContext?
 
     init(
         storage: AppStorage = AppStorage(),
@@ -55,6 +69,7 @@ final class AppModel {
         self.providers = loaded.state.providers
         self.conversations = loaded.state.conversations
         self.projects = loaded.state.projects
+        self.usageRecords = loaded.state.usageRecords
         self.alertMessage = loaded.warning
 
         if conversations.isEmpty {
@@ -609,6 +624,16 @@ final class AppModel {
         }
 
         let conversationSnapshot = conversations[conversationIndex]
+        streamUsage = nil
+        streamAccountingContext = StreamAccountingContext(
+            providerID: provider.id,
+            providerName: provider.name,
+            modelID: modelID,
+            projectID: conversationSnapshot.projectID,
+            projectName: conversationSnapshot.projectID.flatMap { project(id: $0)?.name },
+            taskID: conversationSnapshot.taskID,
+            conversationID: conversationID
+        )
         let contextPack = projectContext(for: conversationSnapshot)
         activeProjectRunID = beginProjectRun(
             for: conversationSnapshot,
@@ -675,6 +700,8 @@ final class AppModel {
     func cancelStreaming() {
         guard let conversationID = streamingConversationID else { return }
         let projectRunID = activeProjectRunID
+        let usage = streamUsage
+        let accounting = streamAccountingContext
         streamTask?.cancel()
         streamTask = nil
         streamRunID = nil
@@ -697,8 +724,12 @@ final class AppModel {
             runID: projectRunID,
             status: .cancelled,
             responseText: partialResponse,
-            errorText: nil
+            errorText: nil,
+            usage: usage
         )
+        recordTokenUsage(usage, context: accounting, runID: projectRunID)
+        streamUsage = nil
+        streamAccountingContext = nil
         persist()
     }
 
@@ -742,6 +773,10 @@ final class AppModel {
     }
 
     private func apply(_ event: ChatStreamEvent, in conversationID: UUID, to messageID: UUID) {
+        if case .usage(let usage) = event {
+            streamUsage = usage
+            return
+        }
         guard let conversationIndex = conversations.firstIndex(where: { $0.id == conversationID }),
               let messageIndex = conversations[conversationIndex].messages.firstIndex(where: {
                   $0.id == messageID
@@ -753,6 +788,8 @@ final class AppModel {
         case .reasoning(let chunk):
             let existing = conversations[conversationIndex].messages[messageIndex].reasoning ?? ""
             conversations[conversationIndex].messages[messageIndex].reasoning = existing + chunk
+        case .usage:
+            break
         }
     }
 
@@ -765,6 +802,8 @@ final class AppModel {
     ) {
         guard streamRunID == runID else { return }
         let projectRunID = activeProjectRunID
+        let usage = streamUsage
+        let accounting = streamAccountingContext
         streamTask = nil
         streamRunID = nil
         streamingConversationID = nil
@@ -805,8 +844,12 @@ final class AppModel {
             runID: projectRunID,
             status: cancelled ? .cancelled : (runError == nil ? .completed : .failed),
             responseText: finalResponse,
-            errorText: runError
+            errorText: runError,
+            usage: usage
         )
+        recordTokenUsage(usage, context: accounting, runID: projectRunID)
+        streamUsage = nil
+        streamAccountingContext = nil
         persist()
     }
 
@@ -870,7 +913,8 @@ final class AppModel {
         runID: UUID?,
         status: ProjectRunStatus,
         responseText: String?,
-        errorText: String?
+        errorText: String?,
+        usage: TokenUsage? = nil
     ) {
         activeProjectRunID = nil
         guard let runID,
@@ -886,6 +930,7 @@ final class AppModel {
         projects[projectIndex].runs[runIndex].responsePreview =
             response.isEmpty ? nil : compactPreview(response, limit: 320)
         projects[projectIndex].runs[runIndex].errorMessage = errorText
+        projects[projectIndex].runs[runIndex].usage = usage
 
         if let taskID = projects[projectIndex].runs[runIndex].taskID,
            let taskIndex = projects[projectIndex].tasks.firstIndex(where: { $0.id == taskID }),
@@ -901,6 +946,28 @@ final class AppModel {
             projects[projectIndex].tasks[taskIndex].updatedAt = now
         }
         projects[projectIndex].updatedAt = now
+    }
+
+    /// Сохраняет фактический usage в общий журнал по API/проектам и привязывает его к run.
+    private func recordTokenUsage(
+        _ usage: TokenUsage?,
+        context: StreamAccountingContext?,
+        runID: UUID?
+    ) {
+        guard let usage, let context else { return }
+        usageRecords.append(
+            TokenUsageRecord(
+                providerID: context.providerID,
+                providerName: context.providerName,
+                modelID: context.modelID,
+                projectID: context.projectID,
+                projectName: context.projectName,
+                taskID: context.taskID,
+                conversationID: context.conversationID,
+                runID: runID,
+                usage: usage
+            )
+        )
     }
 
     // MARK: - Сервисные методы
@@ -1012,7 +1079,8 @@ final class AppModel {
             try storage.save(PersistedState(
                 providers: providers,
                 conversations: conversations,
-                projects: projects
+                projects: projects,
+                usageRecords: usageRecords
             ))
         } catch {
             alertMessage = "Не удалось сохранить данные: \(error.localizedDescription)"

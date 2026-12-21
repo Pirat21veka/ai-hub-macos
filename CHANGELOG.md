@@ -16,6 +16,9 @@ Initial public source release.
 - a context builder that loads only the task’s branch plus the project map;
 - a task board with statuses, priorities, goals and acceptance criteria;
 - task runs, automatic task status transitions, a run journal and token estimates;
+- actual provider-reported token usage per API, model and project, including cached and reasoning token breakdowns;
+- a “Token usage” dashboard with API/project/model grouping and 7-day, 30-day or all-time filters;
+- normalized usage parsing for OpenAI-compatible, Anthropic, Gemini, GigaChat and Yandex streams;
 - structure validation and task-code generation;
 - export to a portable Markdown folder with roadmap, tasks, journal, `pilot-report.md` and `manifest.json`;
 - a new app icon, also used as the in-app brand mark;

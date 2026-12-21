@@ -22,40 +22,74 @@ public enum ProviderClient {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let request: URLRequest
+                    let accessToken: String?
                     if config.kind == .gigachat {
-                        let accessToken = try await gigachatAuth.accessToken(
+                        accessToken = try await gigachatAuth.accessToken(
                             for: config,
                             authorizationKey: apiKey,
                             session: session
                         )
-                        request = try GigaChatAdapter.makeChatRequest(
-                            config: config,
-                            accessToken: accessToken,
-                            model: model,
-                            messages: messages
-                        )
                     } else {
-                        request = try makeChatRequest(
+                        accessToken = nil
+                    }
+
+                    var includeStreamUsage = config.kind == .openAICompatible
+                        || config.kind == .yandex
+
+                    func makeStreamRequest() throws -> URLRequest {
+                        if config.kind == .gigachat {
+                            guard let accessToken else {
+                                throw ProviderAPIError.server(message: "Не получен токен доступа GigaChat.")
+                            }
+                            return try GigaChatAdapter.makeChatRequest(
+                                config: config,
+                                accessToken: accessToken,
+                                model: model,
+                                messages: messages
+                            )
+                        }
+                        return try makeChatRequest(
                             config: config,
                             apiKey: apiKey,
                             model: model,
-                            messages: messages
+                            messages: messages,
+                            includeUsage: includeStreamUsage
                         )
                     }
-                    let (bytes, response) = try await session.bytes(for: request)
-                    guard let http = response as? HTTPURLResponse else {
+
+                    var request = try makeStreamRequest()
+                    var (bytes, response) = try await session.bytes(for: request)
+                    guard var http = response as? HTTPURLResponse else {
                         throw ProviderAPIError.server(message: "не получен HTTP-ответ.")
                     }
-                    guard (200..<300).contains(http.statusCode) else {
+                    if !(200..<300).contains(http.statusCode) {
                         let body = await collectErrorBody(from: bytes)
-                        if config.kind == .gigachat, http.statusCode == 401 {
-                            await gigachatAuth.invalidate(providerID: config.id)
+                        // Некоторые OpenAI-совместимые API не знают stream_options.
+                        // Один раз повторяем без него, чтобы не ломать обычный чат.
+                        if includeStreamUsage, http.statusCode == 400 || http.statusCode == 422 {
+                            includeStreamUsage = false
+                            request = try makeStreamRequest()
+                            (bytes, response) = try await session.bytes(for: request)
+                            guard let retryHTTP = response as? HTTPURLResponse else {
+                                throw ProviderAPIError.server(message: "не получен HTTP-ответ.")
+                            }
+                            http = retryHTTP
+                            if !(200..<300).contains(http.statusCode) {
+                                let retryBody = await collectErrorBody(from: bytes)
+                                throw ProviderAPIError.http(
+                                    status: http.statusCode,
+                                    message: HTTPErrorParser.message(from: retryBody)
+                                )
+                            }
+                        } else {
+                            if config.kind == .gigachat, http.statusCode == 401 {
+                                await gigachatAuth.invalidate(providerID: config.id)
+                            }
+                            throw ProviderAPIError.http(
+                                status: http.statusCode,
+                                message: HTTPErrorParser.message(from: body)
+                            )
                         }
-                        throw ProviderAPIError.http(
-                            status: http.statusCode,
-                            message: HTTPErrorParser.message(from: body)
-                        )
                     }
 
                     var sse = SSEByteParser()
@@ -82,6 +116,9 @@ public enum ProviderClient {
                         }
                     }
 
+                    if let usage = decoder.usage {
+                        continuation.yield(.usage(usage))
+                    }
                     continuation.finish()
                 } catch is CancellationError {
                     continuation.finish()
@@ -182,12 +219,17 @@ public enum ProviderClient {
         config: ProviderConfig,
         apiKey: String,
         model: String,
-        messages: [ChatMessage]
+        messages: [ChatMessage],
+        includeUsage: Bool = true
     ) throws -> URLRequest {
         switch config.kind {
         case .openAICompatible:
             return try OpenAIAdapter.makeChatRequest(
-                config: config, apiKey: apiKey, model: model, messages: messages
+                config: config,
+                apiKey: apiKey,
+                model: model,
+                messages: messages,
+                includeUsage: includeUsage
             )
         case .anthropic:
             return try AnthropicAdapter.makeChatRequest(
@@ -204,7 +246,11 @@ public enum ProviderClient {
             )
         case .yandex:
             return try YandexAdapter.makeChatRequest(
-                config: config, apiKey: apiKey, model: model, messages: messages
+                config: config,
+                apiKey: apiKey,
+                model: model,
+                messages: messages,
+                includeUsage: includeUsage
             )
         }
     }

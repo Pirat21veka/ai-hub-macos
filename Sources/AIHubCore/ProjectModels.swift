@@ -177,6 +177,7 @@ public struct ProjectRun: Identifiable, Codable, Equatable, Sendable {
     public var promptPreview: String
     public var responsePreview: String?
     public var errorMessage: String?
+    public var usage: TokenUsage?
 
     public init(
         id: UUID = UUID(),
@@ -196,7 +197,8 @@ public struct ProjectRun: Identifiable, Codable, Equatable, Sendable {
         fullProjectTokenEstimate: Int = 0,
         promptPreview: String = "",
         responsePreview: String? = nil,
-        errorMessage: String? = nil
+        errorMessage: String? = nil,
+        usage: TokenUsage? = nil
     ) {
         self.id = id
         self.taskID = taskID
@@ -216,6 +218,7 @@ public struct ProjectRun: Identifiable, Codable, Equatable, Sendable {
         self.promptPreview = promptPreview
         self.responsePreview = responsePreview
         self.errorMessage = errorMessage
+        self.usage = usage
     }
 
     public var estimatedContextSharePercent: Int? {

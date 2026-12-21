@@ -348,5 +348,90 @@ final class AppModelTests: XCTestCase {
                        ProjectContextBuilder.build(project: finalProject, targetSectionID: reportsID).estimatedTokens)
         XCTAssertEqual(model.conversation(id: try XCTUnwrap(conversationID))?.taskID, task.id)
         XCTAssertEqual(model.streamingConversationID, nil)
+        XCTAssertTrue(model.usageRecords.isEmpty)
+    }
+
+    func testActualUsageIsRecordedPerProviderProjectAndChat() async throws {
+        let usage = TokenUsage(
+            inputTokens: 321,
+            outputTokens: 42,
+            cachedInputTokens: 111,
+            reasoningTokens: 7
+        )
+        let (model, directory) = makeModel { _, _, _, _ in
+            AsyncThrowingStream { continuation in
+                continuation.yield(.text("Ответ"))
+                continuation.yield(.usage(usage))
+                continuation.finish()
+            }
+        }
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let providerID = model.addProvider(preset: .openAI)
+        model.setModels(["gpt-5"], for: providerID)
+        let providerName = try XCTUnwrap(model.provider(id: providerID)?.name)
+        let chatID = try XCTUnwrap(model.selectedConversationID)
+
+        let projectID = model.createProject(
+            name: "План отчётности",
+            goal: "Проверить учёт токенов",
+            passport: "Правила"
+        )
+        var task = try XCTUnwrap(model.newTaskDraft(projectID: projectID))
+        task.title = "Посчитать токены"
+        task.goal = "Получить ответ API"
+        task.acceptanceCriteria = "Фактический usage записан"
+        task.status = .ready
+        model.upsertTask(task, projectID: projectID)
+
+        let taskChatID = try XCTUnwrap(model.runTask(
+            projectID: projectID,
+            taskID: task.id,
+            providerID: providerID,
+            modelID: "gpt-5"
+        ))
+        for _ in 0..<100 where model.streamingConversationID != nil {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+
+        let project = try XCTUnwrap(model.project(id: projectID))
+        let run = try XCTUnwrap(project.runs.last)
+        XCTAssertEqual(run.usage, usage)
+        XCTAssertEqual(run.status, .completed)
+        XCTAssertEqual(model.usageRecords.count, 1)
+        let projectRecord = try XCTUnwrap(model.usageRecords.first)
+        XCTAssertEqual(projectRecord.usage, usage)
+        XCTAssertEqual(projectRecord.providerID, providerID)
+        XCTAssertEqual(projectRecord.providerName, providerName)
+        XCTAssertEqual(projectRecord.modelID, "gpt-5")
+        XCTAssertEqual(projectRecord.projectID, projectID)
+        XCTAssertEqual(projectRecord.projectName, "План отчётности")
+        XCTAssertEqual(projectRecord.taskID, task.id)
+        XCTAssertEqual(projectRecord.conversationID, taskChatID)
+        XCTAssertEqual(projectRecord.runID, run.id)
+
+        // Обычный чат вне проекта тоже учитывается в общем расходе API.
+        model.conversations[0].providerID = providerID
+        model.conversations[0].modelID = "gpt-5"
+        XCTAssertTrue(model.sendMessage(in: chatID, text: "Привет"))
+        for _ in 0..<100 where model.streamingConversationID != nil {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(model.usageRecords.count, 2)
+        let chatRecord = try XCTUnwrap(model.usageRecords.last)
+        XCTAssertNil(chatRecord.projectID)
+        XCTAssertEqual(chatRecord.conversationID, chatID)
+        XCTAssertNil(chatRecord.runID)
+        XCTAssertEqual(TokenUsageAggregator.totals(model.usageRecords).totalTokens, usage.totalTokens * 2)
+
+        let reloaded = AppModel(
+            storage: AppStorage(directoryURL: directory),
+            keychain: KeychainStore(service: "local.aihub.tests.\(UUID().uuidString)")
+        )
+        XCTAssertEqual(reloaded.usageRecords.count, 2)
+        XCTAssertEqual(reloaded.usageRecords.map(\.usage), model.usageRecords.map(\.usage))
+        XCTAssertEqual(reloaded.usageRecords.first?.projectID, projectID)
+        XCTAssertEqual(reloaded.usageRecords.last?.projectID, nil)
+        XCTAssertEqual(reloaded.project(id: projectID)?.runs.last?.usage, usage)
     }
 }

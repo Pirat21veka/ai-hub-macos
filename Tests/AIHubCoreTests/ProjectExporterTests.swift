@@ -71,7 +71,13 @@ final class ProjectExporterTests: XCTestCase {
             contextTokenEstimate: 100,
             fullProjectTokenEstimate: 500,
             promptPreview: "Задача T-001",
-            responsePreview: "Отчёт готов"
+            responsePreview: "Отчёт готов",
+            usage: TokenUsage(
+                inputTokens: 140,
+                outputTokens: 35,
+                cachedInputTokens: 20,
+                reasoningTokens: 5
+            )
         )
         return AIProject(
             id: UUID(),
@@ -152,10 +158,14 @@ final class ProjectExporterTests: XCTestCase {
         XCTAssertTrue(report.contains("20%"))
         XCTAssertTrue(report.contains("80.0%"))
         XCTAssertTrue(report.contains("Паспорт проекта → Аналитика / Метрики"))
+        XCTAssertTrue(report.contains("## Фактический расход по запускам"))
+        XCTAssertTrue(report.contains("Всего токенов: 175"))
+        XCTAssertTrue(report.contains("OpenAI · gpt-5: 175 токенов, запросов: 1"))
 
         let journal = try String(contentsOf: root.appendingPathComponent("journal.md"), encoding: .utf8)
         XCTAssertTrue(journal.contains("OpenAI · gpt-5"))
         XCTAssertTrue(journal.contains("Отчёт готов"))
+        XCTAssertTrue(journal.contains("Фактический расход: 175 токенов"))
 
         struct ManifestShape: Decodable {
             let formatVersion: Int

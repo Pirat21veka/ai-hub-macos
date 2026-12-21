@@ -137,7 +137,8 @@ enum GigaChatAdapter {
             config: compatible,
             apiKey: accessToken,
             model: model,
-            messages: messages
+            messages: messages,
+            includeUsage: false
         )
     }
 

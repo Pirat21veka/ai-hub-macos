@@ -16,9 +16,11 @@ A task gets the project passport, the section map, the passports and documents o
 
 There is also a task board, structure validation, and Markdown export with a roadmap, journal, `pilot-report.md` and `manifest.json`.
 
+A separate token-usage dashboard records actual provider-reported input, output, cached and reasoning tokens by API, project and model. These are kept separate from the app’s rough context estimates; no monetary pricing is implemented.
+
 The synthetic benchmark in the repository shows 12,105 estimated tokens for the chosen route versus 46,575 for the full project (a 74% reduction). That is a character-based estimate on synthetic data, not a real tokenizer and not a measure of answer quality.
 
-AI Hub is an experiment, not an enterprise platform: one local user, no team server or SSO, manual section routing, no automatic passport updates, no exact usage accounting. It is MIT licensed and requires macOS 14+.
+AI Hub is an experiment, not an enterprise platform: one local user, no team server or SSO, manual section routing, no automatic passport updates, no monetary cost accounting or budgets. It is MIT licensed and requires macOS 14+.
 
 Source: [REPO_URL]. Feedback, bug reports and pull requests are welcome.
 

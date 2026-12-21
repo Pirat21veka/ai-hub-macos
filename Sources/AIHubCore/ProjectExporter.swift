@@ -275,6 +275,16 @@ public enum ProjectExporter {
             if let finishedAt = run.finishedAt { lines.append("- Конец: \(isoDate(finishedAt))") }
             lines.append("- Модель: \(run.providerName) · \(run.modelID)")
             lines.append("- Оценка контекста: ≈ \(run.contextTokenEstimate) токенов")
+            if let usage = run.usage {
+                var usageLine = "- Фактический расход: \(usage.totalTokens) токенов (вход \(usage.inputTokens), выход \(usage.outputTokens))"
+                if let cached = usage.cachedInputTokens, cached > 0 {
+                    usageLine += ", кэш \(cached)"
+                }
+                if let reasoning = usage.reasoningTokens, reasoning > 0 {
+                    usageLine += ", размышления \(reasoning)"
+                }
+                lines.append(usageLine)
+            }
             if !run.contextRoute.isEmpty {
                 lines.append("- Маршрут: \(run.contextRoute.joined(separator: " → "))")
             }
@@ -322,6 +332,34 @@ public enum ProjectExporter {
         if let averageShare {
             lines.append("- Средняя доля контекста по запускам: \(String(format: "%.1f", averageShare))%")
             lines.append("- Оценочное сокращение контекста: \(String(format: "%.1f", max(0, 100 - averageShare)))%")
+        }
+        let usageRuns = runs.filter { $0.usage != nil }
+        if !usageRuns.isEmpty {
+            let totals = TokenUsageTotals(usages: usageRuns.compactMap(\.usage))
+            lines.append("")
+            lines.append("## Фактический расход по запускам")
+            lines.append("")
+            lines.append("- Ответов с usage: \(usageRuns.count) из \(runs.count)")
+            lines.append("- Всего токенов: \(totals.totalTokens) (вход \(totals.inputTokens), выход \(totals.outputTokens))")
+            if totals.cachedInputTokens > 0 {
+                lines.append("- Кэш во входе: \(totals.cachedInputTokens)")
+            }
+            if totals.reasoningTokens > 0 {
+                lines.append("- Размышления в выходе: \(totals.reasoningTokens)")
+            }
+            var byModel: [String: TokenUsageTotals] = [:]
+            for run in usageRuns {
+                guard let usage = run.usage else { continue }
+                let key = "\(run.providerName) · \(run.modelID)"
+                var modelTotals = byModel[key] ?? TokenUsageTotals()
+                modelTotals.add(usage)
+                byModel[key] = modelTotals
+            }
+            for (model, modelTotals) in byModel.sorted(by: {
+                $0.value.totalTokens > $1.value.totalTokens
+            }) {
+                lines.append("- \(model): \(modelTotals.totalTokens) токенов, запросов: \(modelTotals.requests)")
+            }
         }
         lines.append("")
         lines.append("## Задачи")

@@ -18,6 +18,7 @@ struct SidebarView: View {
 
             Divider()
                 .padding(.horizontal, 10)
+            usageButton
             providerButton
         }
     }
@@ -217,6 +218,48 @@ struct SidebarView: View {
     }
 
     // MARK: - API
+
+    private var usageButton: some View {
+        Button {
+            model.isUsageDashboardPresented = true
+        } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.primary.opacity(0.06))
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .frame(width: 29, height: 29)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Расход токенов")
+                        .font(.callout.weight(.medium))
+                    Text(usageSummary)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(8)
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .help("Фактический расход токенов по API и проектам")
+    }
+
+    private var usageSummary: String {
+        let totals = TokenUsageAggregator.totals(model.usageRecords)
+        if totals.requests == 0 {
+            return "Пока нет фактических данных"
+        }
+        return "\(totals.requests) запр. · \(totals.totalTokens.formatted()) ток."
+    }
 
     private var providerButton: some View {
         Button {

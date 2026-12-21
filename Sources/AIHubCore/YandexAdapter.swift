@@ -5,7 +5,8 @@ enum YandexAdapter {
         config: ProviderConfig,
         apiKey: String,
         model: String,
-        messages: [ChatMessage]
+        messages: [ChatMessage],
+        includeUsage: Bool = true
     ) throws -> URLRequest {
         let key = try normalizedAPIKey(apiKey)
         let folderID = try normalizedFolderID(config.folderID)
@@ -18,7 +19,8 @@ enum YandexAdapter {
             config: compatible,
             apiKey: "",
             model: modelURI,
-            messages: messages
+            messages: messages,
+            includeUsage: includeUsage
         )
 
         request.setValue("Api-Key \(key)", forHTTPHeaderField: "Authorization")

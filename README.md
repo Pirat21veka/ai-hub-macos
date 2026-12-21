@@ -27,6 +27,8 @@ A native SwiftUI app for macOS that connects several AI providers, keeps API key
 - a task board with statuses, priorities, goals and acceptance criteria;
 - a task run dialog that shows the context route and token estimate, then sends the task to a model;
 - a run journal with the model, route, token estimate, share of the full project, result or error;
+- actual provider-reported token usage per API, model and project, with input, output, cached and reasoning breakdowns;
+- a token usage dashboard with API/project/model grouping and 7-day, 30-day or all-time filters;
 - structure validation for empty passports, broken parents, cycles, empty documents and tasks without criteria;
 - project export to a portable Markdown folder: passports, documents, roadmap, tasks, journal, `pilot-report.md` and `manifest.json`;
 - the same new icon inside the app as in the app bundle;
@@ -126,6 +128,18 @@ Passports and documents are not updated automatically after an AI reply: the mod
 
 This is a character-based heuristic, not a real tokenizer, and it does not measure answer quality. The test is `swift test --filter PilotBenchmarkTests`. [Russian version](docs/context-benchmark.ru.md).
 
+## Actual token usage
+
+The **Расход токенов** button in the sidebar opens a usage dashboard. It shows actual tokens reported by the selected APIs: total, input, output, cached share and the number of accounted responses. You can group by **API**, **project** or **model** and filter by all time, 30 days or 7 days.
+
+Actual usage is also attached to each project run and summarised at the top of the project journal. It is kept separate from the heuristic context estimate: one is what the provider reported, the other is the app’s approximate route size.
+
+OpenAI-compatible providers are asked for the final streaming usage chunk; if an endpoint rejects `stream_options`, the stream retries once without it. Anthropic, Gemini and GigaChat usage payloads are normalized, including cache tokens and reasoning tokens where provided. Interrupted or cancelled streams may not return usage; they are not silently counted as zero.
+
+The design is based on practices from Langfuse, LiteLLM, Helicone, OpenRouter and OpenTelemetry. Sources, provider-specific semantics and next steps (price book, budgets) are in [docs/token-accounting.md](docs/token-accounting.md) / [на русском](docs/token-accounting.ru.md).
+
+![Token usage by API](snapshots/usage-dashboard-api.png)
+
 ## Architecture
 
 The project avoids describing every API with one JSON template and separates the layers instead:
@@ -158,6 +172,8 @@ Key types:
 - `AIProject`, `ProjectSection`, `ProjectDocument`, `ProjectTask`, `ProjectRun` — projects, passports, tasks and the run journal.
 - `ProjectContextBuilder` — builds the route context and its token estimate; `ProjectValidator` reports structural problems.
 - `ProjectExporter` — writes the portable Markdown folder with `pilot-report.md`, `roadmap.md` and `manifest.json`.
+- `TokenUsage`, `TokenUsageRecord`, `TokenUsageTotals` — normalized actual usage and its provider/project/model attribution.
+- `TokenUsageAggregator` — totals and breakdowns by provider, project or model.
 - `KeychainStore` — read, write and delete secrets with `Security.framework`.
 
 ### Add an OpenAI-compatible service without code
@@ -211,7 +227,7 @@ See [PRIVACY.md](PRIVACY.md) / [PRIVACY.ru.md](PRIVACY.ru.md) for the data-flow 
 Requirements: macOS 14+, Xcode or Command Line Tools with Swift 5.9+.
 
 ```bash
-swift test                 # 63 automated tests: 55 core + 8 AppModel; snapshot is skipped
+swift test                 # 74 automated tests: 65 core + 9 AppModel; snapshot is skipped
 ./scripts/build-app.sh     # release build, dist/AI Hub.app and dist/AI Hub.zip
 ```
 
@@ -261,7 +277,7 @@ dist/                     produced by the build, not committed
 - GigaChat requires a Base64 authorization key, not an access token; Yandex requires a Folder ID and an API key with AI Studio access;
 - the task section is chosen manually; automatic passport-based routing is not implemented;
 - AI does not edit passports automatically: after an answer the task goes to Review and a person edits documents;
-- token estimates are approximate and do not replace provider usage accounting;
+- context estimates are approximate; actual usage is recorded only when the provider returns it, and monetary cost is not calculated;
 - Markdown export is one-way; import and file sync do not exist yet;
 - projects have no due dates, assignees, attachments or drag-and-drop on the board;
 - the app is ad-hoc signed and not notarized; distributing it requires Developer ID signing.
@@ -272,7 +288,7 @@ dist/                     produced by the build, not committed
 2. Passport/document patch suggestions after a task with a diff and explicit approval.
 3. Tool calling with a shared tool description and visible calls.
 4. Attachments/vision and a shared project file library.
-5. Exact usage accounting (prompt/completion tokens, cost) and per-project budgets.
+5. Price book, per-run cost and per-project budgets/alerts (actual token usage is already recorded).
 6. Import and sync with Markdown/Google Drive/Notion/Confluence (export already exists).
 7. Declarative provider and project templates, Developer ID signing and automatic updates.
 

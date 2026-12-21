@@ -7,9 +7,25 @@ enum OpenAIAdapter {
     }
 
     private struct ChatBody: Encodable {
+        struct StreamOptions: Encodable {
+            let includeUsage: Bool
+
+            enum CodingKeys: String, CodingKey {
+                case includeUsage = "include_usage"
+            }
+        }
+
         let model: String
         let messages: [WireMessage]
         let stream: Bool
+        let streamOptions: StreamOptions?
+
+        enum CodingKeys: String, CodingKey {
+            case model
+            case messages
+            case stream
+            case streamOptions = "stream_options"
+        }
     }
 
     private struct ModelsResponse: Decodable {
@@ -24,7 +40,8 @@ enum OpenAIAdapter {
         config: ProviderConfig,
         apiKey: String,
         model: String,
-        messages: [ChatMessage]
+        messages: [ChatMessage],
+        includeUsage: Bool = false
     ) throws -> URLRequest {
         let wireMessages = messages.compactMap { message -> WireMessage? in
             guard !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -48,7 +65,14 @@ enum OpenAIAdapter {
         if !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try encode(ChatBody(model: model, messages: wireMessages, stream: true))
+        request.httpBody = try encode(
+            ChatBody(
+                model: model,
+                messages: wireMessages,
+                stream: true,
+                streamOptions: includeUsage ? ChatBody.StreamOptions(includeUsage: true) : nil
+            )
+        )
         HTTPHeaders.applyExtras(config.extraHeaders, apiKey: apiKey, to: &request)
         return request
     }

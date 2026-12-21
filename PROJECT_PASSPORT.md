@@ -13,7 +13,7 @@ Last updated: 2026-12-21 · Version: 0.1.0
 - **License:** MIT (`LICENSE`).
 - **Repository state:** local Git repository on `main`. Initial source commit `f860936`; tag `v0.1.0` is the shareable release state after this handoff commit. **No GitHub remote or push has happened yet.** CI has been configured but not yet run on GitHub.
 - **Build state:** `./scripts/build-app.sh` produces `dist/AI Hub.app` and `dist/AI Hub.zip`. The build is universal (arm64 + x86_64), **ad-hoc signed and not notarized**. `dist/` is ignored by Git.
-- **Last verification (2026-12-21):** `swift test` → 64 tests executed, 1 skipped (snapshot), 0 failures. Snapshot tests pass when `AIHUB_SNAPSHOT_DIR` is set. The benchmark printed 12,105 route tokens vs 46,575 full-project tokens.
+- **Last verification (2026-12-21):** `swift test` → 75 tests executed, 1 skipped (snapshot), 0 failures. Snapshot tests pass when `AIHUB_SNAPSHOT_DIR` is set. The benchmark printed 12,105 route tokens vs 46,575 full-project tokens.
 - **Interface language:** Russian only. Public documentation is maintained in English and Russian.
 - **User data:** API keys in macOS Keychain (`local.aihub.desktop.api-keys`); settings, chats and project data in `~/Library/Application Support/AIHub/state.json`. No telemetry, no AI Hub server.
 
@@ -49,6 +49,12 @@ Sibling sections, their passports and their documents must not enter the context
 
 Token numbers are a heuristic (`ceil(character count / 3.2)`) for comparing routes, not billing. The “full project” comparison is a hypothetical prompt built by the same builder. Quality of answers is not measured by the benchmark.
 
+### Actual token usage
+
+Provider-reported usage is stored separately from the context estimate. `TokenUsage` normalizes input/output and optional cached, cache-creation and reasoning tokens. `TokenUsageRecord` attributes one usage event to a provider, model and optional project/task/conversation/run; `ProjectRun.usage` keeps the same value next to a task run. `PersistedState.usageRecords` is local and optional for old state files.
+
+The **Расход токенов** sheet groups by API, project or model and filters 7 days / 30 days / all time. The project journal shows actual tokens per run and a project total. `stream_options.include_usage` is requested for OpenAI-compatible/Yandex streams; HTTP 400/422 retries once without it. Anthropic, Gemini and GigaChat payloads are normalized as described in `docs/token-accounting.md`. Missing usage is not converted to zero: only provider-reported usage creates a record. No monetary pricing is implemented.
+
 ## 3. Repository map
 
 Read these in order:
@@ -67,13 +73,16 @@ Key paths:
 | `Sources/AIHubCore/ProjectModels.swift` | `AIProject`, `ProjectSection`, `ProjectDocument`, `ProjectTask`, `ProjectRun` |
 | `Sources/AIHubCore/ProjectContextBuilder.swift` | Context route, task prompt, token estimates, `ProjectValidator` |
 | `Sources/AIHubCore/ProjectExporter.swift` | Portable Markdown export, `pilot-report.md`, manifest, ASCII slugs |
+| `Sources/AIHubCore/TokenUsageModels.swift` | Normalized `TokenUsage`, `TokenUsageRecord`, totals and groupings by API/project/model |
 | `Sources/AIHub/AppModel.swift` | Chat/task state, streaming, run journal, persistence; accepts an injectable `ChatStreamFactory` for tests |
+| `Sources/AIHub/UsageDashboardView.swift` | “Расход токенов” sheet and period/grouping filters |
 | `Tests/AIHubCoreTests/` | Parser, request, storage, context, validation and export tests |
 | `Tests/AIHubSnapshotTests/` | `@MainActor` AppModel tests and offscreen SwiftUI snapshot tests |
 | `scripts/build-app.sh` | Universal release build, ad-hoc signing, ZIP publication; `--no-archive` skips the ZIP |
 | `.github/workflows/ci.yml` | `swift test` and app build on push/PR; configured, not yet run on GitHub |
 | `.github/workflows/release.yml` | On a `v*` tag: test, build, attach `dist/AI Hub.zip` to a GitHub Release |
 | `docs/` | Benchmark and launch announcement in English and Russian |
+| `docs/token-accounting.md` / `.ru.md` | Provider usage semantics, industry practice, implementation rules and next steps |
 | `.private/` | **Not public and git-ignored.** Internal pilot sales documents, publishing checklist and donation drafts |
 
 `dist/`, `.build/`, `.private/` are in `.gitignore`. Never add them to a public commit.
@@ -117,8 +126,8 @@ swift test --filter PilotBenchmarkTests
 
 Expected:
 
-- `swift test` → **64 executed, 1 skipped, 0 failures** without `AIHUB_SNAPSHOT_DIR` (63 passing tests plus one skipped snapshot test);
-- the snapshot command renders and checks AppModel tests plus the snapshot target (9 tests at last run);
+- `swift test` → **75 executed, 1 skipped, 0 failures** without `AIHUB_SNAPSHOT_DIR` (74 passing tests plus one skipped snapshot test);
+- the snapshot command renders and checks AppModel tests plus the snapshot target (10 tests at last run);
 - the build prints `Build complete!`, verifies its signature and publishes `dist/AI Hub.zip` (about 4.5 MB);
 - the benchmark prints `PILOT_BENCHMARK context_tokens=12105 full_tokens=46575 share_percent=26.0 savings_percent=74.0 documents_in_route=4 total_sections=7`.
 
@@ -127,9 +136,10 @@ What is covered by tests:
 - request construction, SSE decoding, model-list parsing, storage round trips and legacy state loading;
 - context routing (path passports/docs, sibling exclusion), task prompts, validation and export folder tree;
 - end-to-end `runTask` with an injected stream ensures the system context is present, the task goes to `review`, the journal is completed and the chat is linked;
+- usage parsing for OpenAI-compatible, Anthropic, Gemini and GigaChat payloads; request `stream_options` fallback; aggregation by API/project/model; persistence and AppModel recording of actual usage;
 - snapshot rendering for chats, providers, projects, board, journal and task sheets.
 
-What is **not** covered: real live provider requests with paid credentials, notarization, GitHub-hosted CI runs, end-user accessibility testing and exact token usage.
+What is **not** covered: real live provider requests with paid credentials, notarization, GitHub-hosted CI runs, end-user accessibility testing, live verification of provider usage payloads and monetary cost.
 
 ## 7. Known limitations and non-goals
 
@@ -139,7 +149,7 @@ What is **not** covered: real live provider requests with paid credentials, nota
 - OpenAI Responses API and Azure OpenAI need an adapter;
 - model discovery depends on `/models`; fallback is manual model IDs;
 - section routing and passport updates are manual;
-- approximate token estimation only; no exact usage or cost accounting;
+- context estimates are approximate; actual usage exists only when the provider returns it, and monetary cost is not calculated;
 - one-way export; no import/sync with Markdown, Google Drive, Notion or Confluence;
 - no deadlines, assignees or drag-and-drop on the board;
 - no team server, SSO, roles or central audit;
@@ -159,7 +169,7 @@ See `README.md` / `README.ru.md` for the user-facing list.
 
 ### Engineering candidates (not scheduled — confirm with the human first)
 
-1. **Exact usage and cost accounting** — record prompt/completion tokens and estimated cost per run; this is needed before any money-savings claim.
+1. **Price book and budgets** — add per-model prices with effective dates, cost per run and budgets/alerts; actual token usage is already recorded.
 2. **Document import/sync** — Markdown/Google Drive/Notion/Confluence; export already exists.
 3. **Passport patch suggestions** — after a task, propose a diff to passports/documents for human approval (never auto-apply).
 4. **Better routing assistance** — suggest a section from the task description; manual choice is current behaviour.

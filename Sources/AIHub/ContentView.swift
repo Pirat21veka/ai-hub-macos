@@ -22,6 +22,10 @@ struct ContentView: View {
             NewProjectSheet()
                 .environment(model)
         }
+        .sheet(isPresented: $model.isUsageDashboardPresented) {
+            UsageDashboardView()
+                .environment(model)
+        }
         .alert(
             "AI Hub",
             isPresented: Binding(

@@ -324,11 +324,22 @@ final class SnapshotTests: XCTestCase {
             priority: .critical
         )
 
+        let reportRunID = UUID()
+        let reportRunUsage = TokenUsage(
+            inputTokens: 1_248,
+            outputTokens: 286,
+            cachedInputTokens: 420,
+            reasoningTokens: 72
+        )
+        let secondProviderID = projectModel.addProvider(preset: .anthropic)
+        projectModel.setModels(["claude-sonnet-4-5"], for: secondProviderID)
+
         if let project = projectModel.project(id: projectID) {
             let pack = ProjectContextBuilder.build(project: project, targetSectionID: reportsID)
             projectModel.mutateProject(projectID) { project in
                 project.runs = [
                     ProjectRun(
+                        id: reportRunID,
                         taskID: reportTask.id,
                         taskCode: reportTask.code,
                         taskTitle: reportTask.title,
@@ -343,7 +354,8 @@ final class SnapshotTests: XCTestCase {
                         contextTokenEstimate: pack.estimatedTokens,
                         fullProjectTokenEstimate: pack.fullProjectEstimatedTokens,
                         promptPreview: "Задача \(reportTask.code): собрать недельный отчёт",
-                        responsePreview: "Отчёт за 48-ю неделю готов: выручка выросла на 6,4%, DAU — 18 420. Ниже — таблица и комментарий по возвратам."
+                        responsePreview: "Отчёт за 48-ю неделю готов: выручка выросла на 6,4%, DAU — 18 420. Ниже — таблица и комментарий по возвратам.",
+                        usage: reportRunUsage
                     ),
                     ProjectRun(
                         taskCode: "T-004",
@@ -363,6 +375,55 @@ final class SnapshotTests: XCTestCase {
                     )
                 ]
             }
+            let now = Date()
+            projectModel.usageRecords = [
+                TokenUsageRecord(
+                    createdAt: now.addingTimeInterval(-3000),
+                    providerID: projectProviderID,
+                    providerName: "OpenAI",
+                    modelID: "gpt-5",
+                    projectID: projectID,
+                    projectName: "Аналитический сайт",
+                    taskID: reportTask.id,
+                    conversationID: UUID(),
+                    runID: reportRunID,
+                    usage: reportRunUsage
+                ),
+                TokenUsageRecord(
+                    createdAt: now.addingTimeInterval(-2000),
+                    providerID: projectProviderID,
+                    providerName: "OpenAI",
+                    modelID: "gpt-5",
+                    projectID: projectID,
+                    projectName: "Аналитический сайт",
+                    usage: TokenUsage(
+                        inputTokens: 486,
+                        outputTokens: 94,
+                        cachedInputTokens: 128,
+                        reasoningTokens: 18
+                    )
+                ),
+                TokenUsageRecord(
+                    createdAt: now.addingTimeInterval(-1000),
+                    providerID: secondProviderID,
+                    providerName: "Anthropic",
+                    modelID: "claude-sonnet-4-5",
+                    projectID: projectID,
+                    projectName: "Аналитический сайт",
+                    usage: TokenUsage(
+                        inputTokens: 920,
+                        outputTokens: 172,
+                        cachedInputTokens: 240
+                    )
+                ),
+                TokenUsageRecord(
+                    createdAt: now.addingTimeInterval(-500),
+                    providerID: projectProviderID,
+                    providerName: "OpenAI",
+                    modelID: "gpt-5",
+                    usage: TokenUsage(inputTokens: 310, outputTokens: 48)
+                )
+            ]
         }
 
         try saveSnapshot(
@@ -391,6 +452,16 @@ final class SnapshotTests: XCTestCase {
             AnyView(ProjectView(projectID: projectID, initialTab: .journal).environment(projectModel)),
             size: CGSize(width: 920, height: 760),
             to: directory.appendingPathComponent("project-journal.png")
+        )
+        try saveSnapshot(
+            AnyView(UsageDashboardView().environment(projectModel)),
+            size: CGSize(width: 860, height: 680),
+            to: directory.appendingPathComponent("usage-dashboard-api.png")
+        )
+        try saveSnapshot(
+            AnyView(UsageDashboardView(initialDimension: .projects).environment(projectModel)),
+            size: CGSize(width: 860, height: 680),
+            to: directory.appendingPathComponent("usage-dashboard-projects.png")
         )
         try saveSnapshot(
             AnyView(ProjectView(projectID: projectID, initialTab: .tasks).environment(projectModel)),

@@ -160,6 +160,13 @@ final class StorageTests: XCTestCase {
             createdAt: timestamp,
             updatedAt: timestamp
         )
+        let providerID = UUID()
+        let runUsage = TokenUsage(
+            inputTokens: 70,
+            outputTokens: 9,
+            cachedInputTokens: 5,
+            reasoningTokens: 3
+        )
         let run = ProjectRun(
             id: UUID(),
             taskID: task.id,
@@ -167,7 +174,7 @@ final class StorageTests: XCTestCase {
             taskTitle: "Первый отчёт",
             sectionID: sectionID,
             conversationID: UUID(),
-            providerID: UUID(),
+            providerID: providerID,
             providerName: "Test",
             modelID: "test-model",
             startedAt: timestamp,
@@ -177,7 +184,8 @@ final class StorageTests: XCTestCase {
             contextTokenEstimate: 123,
             fullProjectTokenEstimate: 456,
             promptPreview: "Задача T-001",
-            responsePreview: "Готово"
+            responsePreview: "Готово",
+            usage: runUsage
         )
         let project = AIProject(
             id: UUID(),
@@ -201,10 +209,23 @@ final class StorageTests: XCTestCase {
             createdAt: timestamp,
             updatedAt: timestamp
         )
+        let usageRecord = TokenUsageRecord(
+            createdAt: timestamp,
+            providerID: providerID,
+            providerName: "Test",
+            modelID: "test-model",
+            projectID: project.id,
+            projectName: project.name,
+            taskID: task.id,
+            conversationID: conversation.id,
+            runID: run.id,
+            usage: runUsage
+        )
         let state = PersistedState(
             providers: [],
             conversations: [conversation],
-            projects: [project]
+            projects: [project],
+            usageRecords: [usageRecord]
         )
 
         try storage.save(state)
@@ -214,5 +235,7 @@ final class StorageTests: XCTestCase {
         XCTAssertEqual(loaded.state, state)
         XCTAssertEqual(loaded.state.projects.first?.sections.first?.documents.first?.title, "Методика")
         XCTAssertEqual(loaded.state.projects.first?.runs.first?.contextTokenEstimate, 123)
+        XCTAssertEqual(loaded.state.projects.first?.runs.first?.usage, runUsage)
+        XCTAssertEqual(loaded.state.usageRecords, [usageRecord])
     }
 }

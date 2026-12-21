@@ -90,6 +90,25 @@ final class IntegrationTests: XCTestCase {
         return chunks
     }
 
+    /// URLSession может передать тело streaming-запроса через httpBodyStream.
+    private func bodyData(of request: URLRequest) -> Data {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count > 0 {
+                data.append(buffer, count: count)
+            } else {
+                break
+            }
+        }
+        return data
+    }
+
     func testOpenAIStreamAndModelFetchThroughURLSession() async throws {
         let recorder = RequestRecorder()
         let streamText = [
@@ -427,5 +446,97 @@ final class IntegrationTests: XCTestCase {
         )
         XCTAssertEqual(modelsRequest.value(forHTTPHeaderField: "Authorization"), "Api-Key AQVN-test-key")
         XCTAssertEqual(modelsRequest.value(forHTTPHeaderField: "OpenAI-Project"), "b1gFolder")
+    }
+
+    func testOpenAIStreamEmitsUsageFromFinalEmptyChoicesChunk() async throws {
+        let recorder = RequestRecorder()
+        let streamText = [
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Ответ\"}}]}",
+            "",
+            "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":5,\"total_tokens\":17,\"prompt_tokens_details\":{\"cached_tokens\":3}}}",
+            "",
+            "data: [DONE]",
+            "",
+            ""
+        ].joined(separator: "\n")
+        MockURLProtocol.handler = { request in
+            recorder.append(request)
+            return MockURLProtocol.Stub(
+                status: 200,
+                headers: ["Content-Type": "text/event-stream"],
+                chunks: self.sse(streamText, chunkSize: 17)
+            )
+        }
+        let config = ProviderConfig(
+            name: "Mock",
+            kind: .openAICompatible,
+            baseURL: "https://mock.local/v1"
+        )
+        let events = try await collect(ProviderClient.stream(
+            config: config,
+            apiKey: "key",
+            model: "gpt-x",
+            messages: [ChatMessage(role: .user, content: "Привет")],
+            session: makeSession()
+        ))
+        XCTAssertEqual(events, [
+            .text("Ответ"),
+            .usage(TokenUsage(inputTokens: 12, outputTokens: 5, cachedInputTokens: 3))
+        ])
+        let request = try XCTUnwrap(recorder.requests.first)
+        let body = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: bodyData(of: request)) as? [String: Any]
+        )
+        XCTAssertEqual((body["stream_options"] as? [String: Any])?["include_usage"] as? Bool, true)
+    }
+
+    func testStreamRetriesWithoutStreamOptionsWhenEndpointRejectsIt() async throws {
+        let recorder = RequestRecorder()
+        let streamText = [
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Работает\"}}]}",
+            "",
+            "data: [DONE]",
+            "",
+            ""
+        ].joined(separator: "\n")
+        MockURLProtocol.handler = { request in
+            recorder.append(request)
+            let body = try JSONSerialization.jsonObject(with: self.bodyData(of: request)) as? [String: Any]
+            if body?["stream_options"] != nil {
+                return MockURLProtocol.Stub(
+                    status: 400,
+                    headers: ["Content-Type": "application/json"],
+                    chunks: [Data("{\"error\":{\"message\":\"Unknown parameter: stream_options\"}}".utf8)]
+                )
+            }
+            return MockURLProtocol.Stub(
+                status: 200,
+                headers: ["Content-Type": "text/event-stream"],
+                chunks: self.sse(streamText, chunkSize: 19)
+            )
+        }
+        let config = ProviderConfig(
+            name: "Legacy compatible",
+            kind: .openAICompatible,
+            baseURL: "https://mock.local/v1"
+        )
+        let events = try await collect(ProviderClient.stream(
+            config: config,
+            apiKey: "key",
+            model: "gpt-x",
+            messages: [ChatMessage(role: .user, content: "Привет")],
+            session: makeSession()
+        ))
+
+        XCTAssertEqual(events, [.text("Работает")])
+        XCTAssertEqual(recorder.requests.count, 2)
+        let first = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: bodyData(of: recorder.requests[0])) as? [String: Any]
+        )
+        let second = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: bodyData(of: recorder.requests[1])) as? [String: Any]
+        )
+        XCTAssertNotNil(first["stream_options"])
+        XCTAssertNil(second["stream_options"])
     }
 }

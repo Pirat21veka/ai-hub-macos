@@ -102,21 +102,25 @@ public struct PersistedState: Codable, Equatable, Sendable {
     public var providers: [ProviderConfig]
     public var conversations: [Conversation]
     public var projects: [AIProject]
+    public var usageRecords: [TokenUsageRecord]
 
     public init(
         providers: [ProviderConfig] = [],
         conversations: [Conversation] = [],
-        projects: [AIProject] = []
+        projects: [AIProject] = [],
+        usageRecords: [TokenUsageRecord] = []
     ) {
         self.providers = providers
         self.conversations = conversations
         self.projects = projects
+        self.usageRecords = usageRecords
     }
 
     private enum CodingKeys: String, CodingKey {
         case providers
         case conversations
         case projects
+        case usageRecords
     }
 
     /// Старые state.json без projects должны читаться без потери данных.
@@ -125,6 +129,7 @@ public struct PersistedState: Codable, Equatable, Sendable {
         providers = try container.decode([ProviderConfig].self, forKey: .providers)
         conversations = try container.decode([Conversation].self, forKey: .conversations)
         projects = try container.decodeIfPresent([AIProject].self, forKey: .projects) ?? []
+        usageRecords = try container.decodeIfPresent([TokenUsageRecord].self, forKey: .usageRecords) ?? []
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -132,5 +137,6 @@ public struct PersistedState: Codable, Equatable, Sendable {
         try container.encode(providers, forKey: .providers)
         try container.encode(conversations, forKey: .conversations)
         try container.encode(projects, forKey: .projects)
+        try container.encode(usageRecords, forKey: .usageRecords)
     }
 }

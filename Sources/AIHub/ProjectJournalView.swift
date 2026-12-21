@@ -25,7 +25,7 @@ struct ProjectJournalView: View {
                         ForEach(sortedRuns) { run in
                             ProjectRunRow(run: run)
                         }
-                        Text("Оценка токенов приблизительная и нужна для сравнения маршрутов. Точный расход зависит от токенизатора выбранной модели.")
+                        Text("Оценка контекста приблизительная и нужна для сравнения маршрутов. Фактические токены — только когда API вернул usage; это разные величины.")
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                             .multilineTextAlignment(.center)
@@ -45,32 +45,58 @@ struct ProjectJournalView: View {
         let latest = runs.max { $0.startedAt < $1.startedAt }
         let full = project.map { ProjectContextBuilder.fullProjectEstimate(for: $0) } ?? 0
         let savings = latest?.estimatedContextSharePercent.map { max(0, 100 - $0) }
+        let projectUsage = TokenUsageAggregator.totals(
+            model.usageRecords.filter { $0.projectID == projectID }
+        )
 
-        return HStack(spacing: 10) {
-            statCard(
-                title: "Запусков",
-                value: "\(runs.count)",
-                detail: "завершено: \(completed)"
-            )
-            statCard(
-                title: "Контекст последнего",
-                value: latest.map { "≈ \($0.contextTokenEstimate)" } ?? "—",
-                detail: "≈ токенов"
-            )
-            statCard(
-                title: "Весь текст проекта",
-                value: "≈ \(full)",
-                detail: "≈ токенов"
-            )
-            statCard(
-                title: "Экономия маршрута",
-                value: savings.map { "−\($0)%" } ?? "—",
-                detail: "к полному проекту",
-                accent: true
-            )
+        return VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                statCard(
+                    title: "Запусков",
+                    value: "\(runs.count)",
+                    detail: "завершено: \(completed)"
+                )
+                statCard(
+                    title: "Контекст последнего",
+                    value: latest.map { "≈ \($0.contextTokenEstimate)" } ?? "—",
+                    detail: "≈ токенов"
+                )
+                statCard(
+                    title: "Весь текст проекта",
+                    value: "≈ \(full)",
+                    detail: "≈ токенов"
+                )
+                statCard(
+                    title: "Экономия маршрута",
+                    value: savings.map { "−\($0)%" } ?? "—",
+                    detail: "к полному проекту",
+                    accent: true
+                )
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+
+            if projectUsage.requests > 0 {
+                HStack(spacing: 7) {
+                    Image(systemName: "chart.bar.xaxis")
+                        .foregroundStyle(Brand.accent)
+                    Text("Фактические токены проекта: \(projectUsage.totalTokens.formatted())")
+                        .font(.caption.weight(.medium))
+                    Text("· ответов: \(projectUsage.requests) · вход \(projectUsage.inputTokens.formatted()) · выход \(projectUsage.outputTokens.formatted())")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if projectUsage.cachedInputTokens > 0 {
+                        Text("· кэш \(projectUsage.cachedInputTokens.formatted())")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .lineLimit(1)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
+            }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -191,6 +217,29 @@ private struct ProjectRunRow: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+            }
+
+            if let usage = run.usage {
+                HStack(spacing: 7) {
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.caption)
+                        .foregroundStyle(Brand.accent)
+                    Text("Факт API: \(usage.totalTokens.formatted()) ток. · вход \(usage.inputTokens.formatted()) · выход \(usage.outputTokens.formatted())")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    if let cached = usage.cachedInputTokens, cached > 0 {
+                        Text("· кэш \(cached.formatted())")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    if let reasoning = usage.reasoningTokens, reasoning > 0 {
+                        Text("· размышления \(reasoning.formatted())")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .lineLimit(1)
             }
 
             if let response = run.responsePreview, !response.isEmpty {
