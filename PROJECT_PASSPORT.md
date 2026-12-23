@@ -11,6 +11,7 @@ Last updated: 2026-12-21 · Version: 0.1.0
 - **Product:** AI Hub — a native macOS SwiftUI client for several AI providers, with chats and a Projects mode based on hierarchical “project passports”.
 - **Platform:** macOS 14+, Swift tools 5.9+, SwiftUI, no third-party Swift packages.
 - **License:** MIT (`LICENSE`).
+- **Author / origin:** Pirat21veka (Pir); Russian-developed software. See `NOTICE.md`.
 - **Repository state:** public repository [Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos), branch `main`, release tag `v0.1.0`. Initial source commit was `f860936`; use `git log` for the current head. CI and tag-triggered release workflows are in `.github/workflows/`.
 - **Build state:** `./scripts/build-app.sh` produces `dist/AI Hub.app` and `dist/AI Hub.zip`. The build is universal (arm64 + x86_64), **ad-hoc signed and not notarized**. `dist/` is ignored by Git.
 - **Last verification (2026-12-21):** `swift test` → 75 tests executed, 1 skipped (snapshot), 0 failures. Snapshot tests pass when `AIHUB_SNAPSHOT_DIR` is set. The benchmark printed 12,105 route tokens vs 46,575 full-project tokens.

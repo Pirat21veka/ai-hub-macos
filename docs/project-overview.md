@@ -6,6 +6,8 @@ Repository: [github.com/Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka
 
 AI Hub is a free, local-first macOS app for working with several AI models and for giving them a controlled, auditable project context. It is built with SwiftUI, has no third-party Swift dependencies, and is distributed under the MIT License.
 
+AI Hub is a **Russian-developed software project**. Author, product owner and copyright holder: [Pirat21veka (Pir)](https://github.com/Pirat21veka). See [NOTICE.md](../NOTICE.md).
+
 ## Why it exists
 
 Most chat clients send either too little context or too much. A small prompt loses project rules and source material; pasting a whole workspace spends tokens on irrelevant sections and makes it harder to tell what the model actually read.

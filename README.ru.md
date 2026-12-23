@@ -6,6 +6,8 @@
 
 **Статус:** экспериментальный локальный инструмент, версия 0.1.0. Лицензия [MIT](LICENSE). Поддержка сообщества — «как есть», без SLA.
 
+**Российская разработка.** Автор идеи, владелец продукта и правообладатель — [Pirat21veka (Pir)](https://github.com/Pirat21veka). См. [NOTICE.md](NOTICE.md).
+
 **GitHub:** [Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos) · [Releases](https://github.com/Pirat21veka/ai-hub-macos/releases) · [Issues](https://github.com/Pirat21veka/ai-hub-macos/issues)
 
 > **AI-ассистентам:** перед изменениями проекта прочитайте [AGENTS.md](AGENTS.md) / [AGENTS.ru.md](AGENTS.ru.md) и [паспорт проекта](PROJECT_PASSPORT.ru.md) ([English](PROJECT_PASSPORT.md)).
@@ -320,4 +322,4 @@ dist/                     создаётся сборкой и не коммит
 
 ## Автор
 
-**[Pir](https://github.com/Pirat21veka)** — автор идеи, владелец продукта и мейнтейнер AI Hub. Код и документация создаются в совместной работе с AI-ассистентом DeepSeek Harness.
+**[Pirat21veka (Pir)](https://github.com/Pirat21veka)** — автор идеи, владелец продукта, правообладатель и мейнтейнер AI Hub. Код и документация создаются в совместной работе с AI-ассистентом DeepSeek Harness.
