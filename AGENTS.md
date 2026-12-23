@@ -12,7 +12,7 @@ This repository is **AI Hub**, a local macOS SwiftUI app with a Git history, tes
 
 ## Working rules
 
-- The project is ready for a local push, but **nothing has been pushed to GitHub yet**. Do not add a remote, push, publish or create a release without explicit user confirmation.
+- The public repository is **https://github.com/Pirat21veka/ai-hub-macos**. Do not force-push or rewrite released history. Do not create accounts, releases or new public repositories without explicit user confirmation.
 - Keep the package dependency-free (no third-party Swift packages). Target macOS 14+, Swift tools 5.9.
 - Keep API keys out of JSON, logs, errors, tests and Git. Keys belong in the macOS Keychain through `KeychainStore`.
 - Preserve backward compatibility of `state.json`. New persisted fields need a default and a legacy-load test.
@@ -54,7 +54,7 @@ The build script produces an ad-hoc-signed universal macOS bundle and `dist/AI H
 
 ## Current state and pending work
 
-See section 8 of the project passport. In short: the public repository is prepared locally with commit/tag `v0.1.0`; the next human action is choosing a GitHub owner/repository and pushing `main` + `v0.1.0`. Then replace `[REPO_URL]` in `docs/launch-post*.md`. A donation link is still missing. Possible engineering next steps (confirm with the human first): price book/costs/budgets, document import/sync, passport patch suggestions with diff approval, routing assistance, evaluation harness, team server.
+See section 8 of the project passport. In short: the public repository is `Pirat21veka/ai-hub-macos` (tag `v0.1.0`, MIT). A donation link is still missing and the UI is Russian-only. Possible engineering next steps (confirm with the human first): price book/costs/budgets, document import/sync, passport patch suggestions with diff approval, routing assistance, evaluation harness, team server.
 
 ## Useful prompt for another agent
 

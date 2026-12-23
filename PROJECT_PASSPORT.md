@@ -11,7 +11,7 @@ Last updated: 2026-12-21 · Version: 0.1.0
 - **Product:** AI Hub — a native macOS SwiftUI client for several AI providers, with chats and a Projects mode based on hierarchical “project passports”.
 - **Platform:** macOS 14+, Swift tools 5.9+, SwiftUI, no third-party Swift packages.
 - **License:** MIT (`LICENSE`).
-- **Repository state:** local Git repository on `main`. Initial source commit `f860936`; tag `v0.1.0` is the shareable release state after this handoff commit. **No GitHub remote or push has happened yet.** CI has been configured but not yet run on GitHub.
+- **Repository state:** public repository [Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos), branch `main`, release tag `v0.1.0`. Initial source commit was `f860936`; use `git log` for the current head. CI and tag-triggered release workflows are in `.github/workflows/`.
 - **Build state:** `./scripts/build-app.sh` produces `dist/AI Hub.app` and `dist/AI Hub.zip`. The build is universal (arm64 + x86_64), **ad-hoc signed and not notarized**. `dist/` is ignored by Git.
 - **Last verification (2026-12-21):** `swift test` → 75 tests executed, 1 skipped (snapshot), 0 failures. Snapshot tests pass when `AIHUB_SNAPSHOT_DIR` is set. The benchmark printed 12,105 route tokens vs 46,575 full-project tokens.
 - **Interface language:** Russian only. Public documentation is maintained in English and Russian.
@@ -82,7 +82,7 @@ Key paths:
 | `Tests/AIHubCoreTests/` | Parser, request, storage, context, validation and export tests |
 | `Tests/AIHubSnapshotTests/` | `@MainActor` AppModel tests and offscreen SwiftUI snapshot tests |
 | `scripts/build-app.sh` | Universal release build, ad-hoc signing, ZIP publication; `--no-archive` skips the ZIP |
-| `.github/workflows/ci.yml` | `swift test` and app build on push/PR; configured, not yet run on GitHub |
+| `.github/workflows/ci.yml` | `swift test` and app build on push/PR |
 | `.github/workflows/release.yml` | On a `v*` tag: test, build, attach `dist/AI Hub.zip` to a GitHub Release |
 | `docs/` | Benchmark and launch announcement in English and Russian |
 | `docs/token-accounting.md` / `.ru.md` | Provider usage semantics, industry practice, implementation rules and next steps |
@@ -167,10 +167,9 @@ See `README.md` / `README.ru.md` for the user-facing list.
 
 ### Waiting on the human
 
-1. Choose the GitHub owner/repository name and push `main` plus tag `v0.1.0` (see `.private/publishing-checklist.md`). This publishes the tag-triggered release workflow.
-2. Replace `[REPO_URL]` in `docs/launch-post.md` and `docs/launch-post.ru.md` before announcing.
-3. Donation links are not set. `.private/donation-snippets.md` contains drafted copy. Add a real Boosty/DonationAlerts/ЮMoney/GitHub Sponsors URL to both READMEs and optionally `.github/FUNDING.yml` — do not invent a link.
-4. Decide whether the app interface should be localized to English (not started).
+1. Donation links are not set. `.private/donation-snippets.md` contains drafted copy. Add a real Boosty/DonationAlerts/ЮMoney/GitHub Sponsors URL to both READMEs and optionally `.github/FUNDING.yml` — do not invent a link.
+2. Decide whether the app interface should be localized to English (not started).
+3. Announce the project only after reviewing the repository description, release and README.
 
 ### Engineering candidates (not scheduled — confirm with the human first)
 
@@ -183,7 +182,7 @@ See `README.md` / `README.ru.md` for the user-facing list.
 
 ## 9. How to accept the project
 
-1. Run `git status`, `git log --oneline -5` and `git tag --list`. Do not rewrite published history; the repository has not been pushed yet.
+1. Run `git status`, `git log --oneline -5` and `git tag --list`. Do not rewrite published history.
 2. Run `swift test`. Read failing test names before editing.
 3. Open the source area relevant to the request. The UI and `AppModel` are in `Sources/AIHub`; protocol/storage/project logic is in `Sources/AIHubCore`.
 4. Make the smallest change. Add tests for core behaviour. Update English and Russian docs when behaviour changes.

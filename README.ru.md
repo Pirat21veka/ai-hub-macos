@@ -6,7 +6,11 @@
 
 **Статус:** экспериментальный локальный инструмент, версия 0.1.0. Лицензия [MIT](LICENSE). Поддержка сообщества — «как есть», без SLA.
 
+**GitHub:** [Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos) · [Releases](https://github.com/Pirat21veka/ai-hub-macos/releases) · [Issues](https://github.com/Pirat21veka/ai-hub-macos/issues)
+
 > **AI-ассистентам:** перед изменениями проекта прочитайте [AGENTS.md](AGENTS.md) / [AGENTS.ru.md](AGENTS.ru.md) и [паспорт проекта](PROJECT_PASSPORT.ru.md) ([English](PROJECT_PASSPORT.md)).
+
+Полное описание проекта: [docs/project-overview.ru.md](docs/project-overview.ru.md) ([English](docs/project-overview.md)).
 
 <img src="Resources/AppIcon.png" width="128" alt="Иконка AI Hub">
 
@@ -313,3 +317,7 @@ dist/                     создаётся сборкой и не коммит
 Код распространяется по лицензии [MIT](LICENSE). Правила участия — в [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md), уязвимости — в [SECURITY.md](SECURITY.md) / [SECURITY.ru.md](SECURITY.ru.md), обработка данных — в [PRIVACY.md](PRIVACY.md) / [PRIVACY.ru.md](PRIVACY.ru.md). История версий — в [CHANGELOG.md](CHANGELOG.md) / [CHANGELOG.ru.md](CHANGELOG.ru.md).
 
 Проект не связан с OpenAI, Anthropic, Google, GigaChat, Yandex и другими упомянутыми провайдерами. Пользователь сам заключает договор с выбранным сервисом и соблюдает его условия.
+
+## Автор
+
+**[Pir](https://github.com/Pirat21veka)** — автор идеи, владелец продукта и мейнтейнер AI Hub. Код и документация создаются в совместной работе с AI-ассистентом DeepSeek Harness.

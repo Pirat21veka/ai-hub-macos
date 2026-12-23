@@ -11,7 +11,7 @@
 - **Продукт:** AI Hub — нативный SwiftUI-клиент macOS для нескольких AI-провайдеров: чаты и режим «Проекты» с иерархическими «паспортами».
 - **Платформа:** macOS 14+, Swift tools 5.9+, SwiftUI, без сторонних Swift-пакетов.
 - **Лицензия:** MIT (`LICENSE`).
-- **Состояние репозитория:** локальный Git-репозиторий, ветка `main`. Первый коммит `f860936`; тег `v0.1.0` указывает на состояние после коммита с этим паспортом. **GitHub-ремоута и push ещё нет.** CI настроен, но на GitHub ещё не запускался.
+- **Состояние репозитория:** публичный репозиторий [Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos), ветка `main`, релизный тег `v0.1.0`. Первый коммит — `f860936`; актуальный HEAD смотрите в `git log`. CI и release workflow лежат в `.github/workflows/`.
 - **Сборка:** `./scripts/build-app.sh` создаёт `dist/AI Hub.app` и `dist/AI Hub.zip`. Бинарник универсальный (arm64 + x86_64), **подпись ad-hoc, без нотаризации**. `dist/` игнорируется Git.
 - **Последняя проверка (21.12.2026):** `swift test` → 75 тестов, 1 пропущен (snapshot), 0 ошибок. Snapshot-тесты проходят при заданном `AIHUB_SNAPSHOT_DIR`. Benchmark: 12 105 токенов маршрута против 46 575 у полного проекта.
 - **Язык интерфейса:** только русский. Публичная документация — на английском и русском.
@@ -82,7 +82,7 @@
 | `Tests/AIHubCoreTests/` | Парсеры, запросы, хранилище, контекст, валидатор, экспорт |
 | `Tests/AIHubSnapshotTests/` | `@MainActor`-тесты AppModel и offscreen-snapshot-тесты SwiftUI |
 | `scripts/build-app.sh` | Универсальная release-сборка, ad-hoc-подпись, ZIP; `--no-archive` пропускает ZIP |
-| `.github/workflows/ci.yml` | `swift test` и сборка .app на push/PR; настроено, на GitHub ещё не запускалось |
+| `.github/workflows/ci.yml` | `swift test` и сборка .app на push/PR |
 | `.github/workflows/release.yml` | По тегу `v*`: тесты, сборка, `dist/AI Hub.zip` в GitHub Release |
 | `docs/` | Benchmark и черновик анонса на английском и русском |
 | `docs/token-accounting.ru.md` / `.md` | Семантика usage провайдеров, практика индустрии, правила реализации и следующие шаги |
@@ -167,10 +167,9 @@ swift test --filter PilotBenchmarkTests
 
 ### Ждёт человека
 
-1. Выбрать владельца и имя GitHub-репозитория и отправить `main` и тег `v0.1.0` (см. `.private/publishing-checklist.md`). Это запустит release workflow по тегу.
-2. Заменить `[REPO_URL]` в `docs/launch-post.md` и `docs/launch-post.ru.md` перед анонсом.
-3. Ссылки для донатов не заданы. Черновик текста в `.private/donation-snippets.md`. Нужно добавить реальный URL Boosty/DonationAlerts/ЮMoney/GitHub Sponsors в оба README и, при желании, `.github/FUNDING.yml` — не выдумывать ссылку.
-4. Решить, нужна ли локализация интерфейса на английский (не начата).
+1. Ссылки для донатов не заданы. Черновик текста в `.private/donation-snippets.md`. Нужно добавить реальный URL Boosty/DonationAlerts/ЮMoney/GitHub Sponsors в оба README и, при желании, `.github/FUNDING.yml` — не выдумывать ссылку.
+2. Решить, нужна ли локализация интерфейса на английский (не начата).
+3. Анонсировать проект только после проверки описания репозитория, релиза и README.
 
 ### Инженерные кандидаты (не запланированы — сначала подтвердить с человеком)
 
@@ -183,7 +182,7 @@ swift test --filter PilotBenchmarkTests
 
 ## 9. Как принять проект
 
-1. Выполнить `git status`, `git log --oneline -5`, `git tag --list`. Не переписывайте опубликованную историю; репозиторий пока не отправлен.
+1. Выполнить `git status`, `git log --oneline -5`, `git tag --list`. Не переписывайте опубликованную историю.
 2. Запустить `swift test`; прочитать имена упавших тестов до правок.
 3. Открыть исходники по задаче. UI и `AppModel` — в `Sources/AIHub`; протоколы/хранилище/проектная логика — в `Sources/AIHubCore`.
 4. Сделать минимальное изменение. Добавить тесты для core-логики. При изменении поведения обновить английскую и русскую документацию.

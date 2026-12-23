@@ -2,7 +2,7 @@
 
 **English** | [Русский](launch-post.ru.md)
 
-Replace `[REPO_URL]` before posting. The app interface is currently Russian-only.
+Repository: [github.com/Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos). The app interface is currently Russian-only.
 
 ## Long version
 
@@ -22,12 +22,12 @@ The synthetic benchmark in the repository shows 12,105 estimated tokens for the 
 
 AI Hub is an experiment, not an enterprise platform: one local user, no team server or SSO, manual section routing, no automatic passport updates, no monetary cost accounting or budgets. It is MIT licensed and requires macOS 14+.
 
-Source: [REPO_URL]. Feedback, bug reports and pull requests are welcome.
+Source: [github.com/Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos). Feedback, bug reports and pull requests are welcome.
 
 ## Short version
 
-Open-sourced my macOS AI client, AI Hub. It supports several providers, but the interesting part is “project passports”: a task reads only its branch of the passport/document tree instead of the whole workspace. It shows the context route, a rough token estimate and a journal of runs; projects export to Markdown. MIT, macOS 14+. An experiment — honest limitations in the README. [REPO_URL]
+Open-sourced my macOS AI client, AI Hub. It supports several providers, but the interesting part is “project passports”: a task reads only its branch of the passport/document tree instead of the whole workspace. It shows the context route, a rough token estimate and a journal of runs; projects export to Markdown. MIT, macOS 14+. An experiment — honest limitations in the README. [GitHub](https://github.com/Pirat21veka/ai-hub-macos)
 
 ## One-line version
 
-AI Hub — an open-source macOS AI client with project passports that send only the relevant context branch to the model. MIT. [REPO_URL]
+AI Hub — an open-source macOS AI client with project passports that send only the relevant context branch to the model. MIT. [GitHub](https://github.com/Pirat21veka/ai-hub-macos)

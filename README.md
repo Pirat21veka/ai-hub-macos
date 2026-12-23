@@ -6,7 +6,11 @@ A native SwiftUI app for macOS that connects several AI providers, keeps API key
 
 **Status:** an experimental local tool, version 0.1.0. Licensed under [MIT](LICENSE). Community support only, provided “as is”, with no SLA. The app interface is currently in Russian; the documentation is available in English and Russian.
 
+**GitHub:** [Pirat21veka/ai-hub-macos](https://github.com/Pirat21veka/ai-hub-macos) · [Releases](https://github.com/Pirat21veka/ai-hub-macos/releases) · [Issues](https://github.com/Pirat21veka/ai-hub-macos/issues)
+
 > **For AI assistants:** read [AGENTS.md](AGENTS.md) and the [project passport](PROJECT_PASSPORT.md) ([Русский](PROJECT_PASSPORT.ru.md)) before changing the project.
+
+Read the full project story: [Project overview](docs/project-overview.md) ([на русском](docs/project-overview.ru.md)).
 
 <img src="Resources/AppIcon.png" width="128" alt="AI Hub icon">
 
@@ -313,3 +317,7 @@ If you do not need to build your own client and just want one window for many AP
 The code is released under the [MIT License](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) / [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md) for contribution rules, [SECURITY.md](SECURITY.md) / [SECURITY.ru.md](SECURITY.ru.md) for vulnerability reporting and [PRIVACY.md](PRIVACY.md) / [PRIVACY.ru.md](PRIVACY.ru.md) for data handling. Version history: [CHANGELOG.md](CHANGELOG.md) / [на русском](CHANGELOG.ru.md).
 
 AI Hub is not affiliated with OpenAI, Anthropic, Google, GigaChat, Yandex or any other provider mentioned here. You are responsible for your own agreement with the service you choose.
+
+## Author
+
+**[Pir](https://github.com/Pirat21veka)** is the author of the idea, product owner and maintainer of AI Hub. The project’s code and documentation are developed in collaboration with the DeepSeek Harness AI assistant.
